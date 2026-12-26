@@ -20,16 +20,24 @@ background:#0f1530;color:#e8ecff;font-size:14px}
 </style></head><body>
 <h2>📬 Multi Gmail</h2><p class="muted">Mr Exatron · tiap slot login Gmail sendiri, sesi tersimpan di folder data.</p>
 <div id="lock"></div><div id="list"></div>
-<input id="newname" placeholder="Nama slot, contoh: Gmail Toko">
+<div id="controls"><input id="newname" placeholder="Nama slot, contoh: Gmail Toko">
 <button class="act add" onclick="addSlot()">＋ Tambah Akun</button>
 <button class="act reload" onclick="window.multiGmail.reload()">↻ Muat Ulang Inbox</button>
 <button class="act reload" onclick="window.multiGmail.checkUpdate()">⬆ Cek Update</button>
 <p class="muted" id="upd"></p>
-<button class="act del" onclick="delSlot()">Hapus Slot Aktif</button>
+<button class="act del" onclick="delSlot()">Hapus Slot Aktif</button></div>
 <script>
-let slots = JSON.parse(localStorage.getItem('slots') || '[{"id":"1","name":"Gmail 1","email":""}]');
-let active = localStorage.getItem('active') || slots[0].id;
-function save(){ localStorage.setItem('slots', JSON.stringify(slots)); localStorage.setItem('active', active); }
+let savedState = {};
+try { savedState = JSON.parse(window.multiGmail.loadState() || '{}'); } catch(e) {}
+let slots = savedState.slots || JSON.parse(localStorage.getItem('slots') || '[{"id":"1","name":"Gmail 1","email":""}]');
+let active = savedState.active || localStorage.getItem('active') || slots[0].id;
+let appPass = savedState.appPass || localStorage.getItem('appPass') || '';
+function save(){
+  localStorage.setItem('slots', JSON.stringify(slots));
+  localStorage.setItem('active', active);
+  if (appPass) localStorage.setItem('appPass', appPass);
+  window.multiGmail.saveState(JSON.stringify({slots, active, appPass}));
+}
 function esc(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function render(){
   document.getElementById('list').innerHTML = slots.map((s,i) =>
@@ -115,9 +123,10 @@ window.multiGmail.onUpdate(s => { document.getElementById('upd').textContent = s
 async function hash(t){ const b=await crypto.subtle.digest('SHA-256', new TextEncoder().encode('multigmail:'+t));
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 async function lockGate(){
-  const saved=localStorage.getItem('appPass');
+  const saved=appPass;
   const lock=document.getElementById('lock');
   document.getElementById('list').style.display='none';
+  document.getElementById('controls').style.display='none';
   lock.innerHTML = `<div style="padding:12px">
     <p>${saved?'🔐 Masukkan password aplikasi':'🔐 Buat password aplikasi dulu'}</p>
     <input id="pass" type="password" placeholder="Password" style="width:calc(100% - 24px);margin:0">
@@ -127,9 +136,10 @@ async function lockGate(){
     const v=document.getElementById('pass').value;
     if(!v) return;
     const h=await hash(v);
-    if(!saved){ localStorage.setItem('appPass',h); }
+    if(!saved){ appPass=h; save(); }
     else if(h!==saved){ document.getElementById('lockmsg').textContent='Password salah.'; return; }
     lock.innerHTML=''; document.getElementById('list').style.display='';
+    document.getElementById('controls').style.display='';
     render(); window.multiGmail.open(active);
   };
   document.getElementById('unlock').onclick=go;

@@ -4,6 +4,8 @@ contextBridge.exposeInMainWorld('multiGmail', {
   show: id => ipcRenderer.send('slot-show', id),
   reload: () => ipcRenderer.send('slot-reload'),
   remove: id => ipcRenderer.send('slot-remove', id),
+  loadState: () => ipcRenderer.sendSync('state-load'),
+  saveState: json => ipcRenderer.send('state-save', json),
   checkUpdate: () => ipcRenderer.send('check-update'),
   onUpdate: cb => ipcRenderer.on('update-status', (e, s) => cb(s)),
   onEmail: cb => ipcRenderer.on('slot-email', (e, id, email) => cb(id, email))
