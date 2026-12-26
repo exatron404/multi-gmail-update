@@ -14,7 +14,7 @@ input{width:calc(100% - 40px);margin:10px 8px 0;padding:11px;border-radius:10px;
 background:#0f1530;color:#e8ecff;font-size:14px}
 </style></head><body>
 <h2>📬 Multi Gmail</h2><p class="muted">Mr Exatron · tiap slot login Gmail sendiri, sesi tersimpan di folder data.</p>
-<div id="list"></div>
+<div id="lock"></div><div id="list"></div>
 <input id="newname" placeholder="Nama slot, contoh: Gmail Toko">
 <button class="act add" onclick="addSlot()">＋ Tambah Akun</button>
 <button class="act reload" onclick="window.multiGmail.reload()">↻ Muat Ulang Inbox</button>
@@ -27,8 +27,33 @@ let active = localStorage.getItem('active') || slots[0].id;
 function save(){ localStorage.setItem('slots', JSON.stringify(slots)); localStorage.setItem('active', active); }
 function esc(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function render(){
-  document.getElementById('list').innerHTML = slots.map(s =>
-    `<button class="slot ${s.id===active?'on':''}" onclick="pick('${s.id}')">${esc(s.name)}<small>${esc(s.email || 'belum login — klik lalu login')}</small></button>`).join('');
+  document.getElementById('list').innerHTML = slots.map((s,i) =>
+    `<div class="slot ${s.id===active?'on':''}" draggable="true"
+      ondragstart="dragId='${s.id}'" ondragover="event.preventDefault()" ondrop="dropOn('${s.id}')">
+      <div onclick="pick('${s.id}')" style="cursor:pointer">${esc(s.name)}<small>${esc(s.email || 'belum login — klik lalu login')}</small></div>
+      <div style="margin-top:6px;display:flex;gap:4px">
+        <button onclick="move('${s.id}',-1)" title="Geser ke atas">▲</button>
+        <button onclick="move('${s.id}',1)" title="Geser ke bawah">▼</button>
+        <button onclick="renameSlot('${s.id}')">✏️ Nama</button>
+      </div></div>`).join('');
+}
+let dragId=null;
+function dropOn(target){
+  if(!dragId || dragId===target) return;
+  const from=slots.findIndex(s=>s.id===dragId), to=slots.findIndex(s=>s.id===target);
+  const [item]=slots.splice(from,1); slots.splice(to,0,item); save(); render();
+}
+function move(id,dir){
+  const i=slots.findIndex(s=>s.id===id), j=i+dir;
+  if(j<0||j>=slots.length) return;
+  [slots[i],slots[j]]=[slots[j],slots[i]]; save(); render();
+}
+function renameSlot(id){
+  const s=slots.find(x=>x.id===id);
+  const input=document.getElementById('newname');
+  input.value=s.name; input.focus(); input.select();
+  input.onkeydown=e=>{ if(e.key==='Enter'){ s.name=input.value.trim()||s.name; input.value='';
+    input.onkeydown=null; save(); render(); } };
 }
 function pick(id){ active=id; save(); render(); window.multiGmail.show(id); }
 function addSlot(){
@@ -48,5 +73,29 @@ window.multiGmail.onEmail((id, email) => {
   if (s && s.email !== email) { s.email = email; save(); render(); }
 });
 window.multiGmail.onUpdate(s => { document.getElementById('upd').textContent = s; });
-render(); window.multiGmail.open(active);
+async function hash(t){ const b=await crypto.subtle.digest('SHA-256', new TextEncoder().encode('multigmail:'+t));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+async function lockGate(){
+  const saved=localStorage.getItem('appPass');
+  const lock=document.getElementById('lock');
+  document.getElementById('list').style.display='none';
+  lock.innerHTML = `<div style="padding:12px">
+    <p>${saved?'🔐 Masukkan password aplikasi':'🔐 Buat password aplikasi dulu'}</p>
+    <input id="pass" type="password" placeholder="Password" style="width:calc(100% - 24px);margin:0">
+    <button class="act add" id="unlock">${saved?'Buka':'Simpan & Buka'}</button>
+    <p class="muted" id="lockmsg"></p></div>`;
+  const go=async()=>{
+    const v=document.getElementById('pass').value;
+    if(!v) return;
+    const h=await hash(v);
+    if(!saved){ localStorage.setItem('appPass',h); }
+    else if(h!==saved){ document.getElementById('lockmsg').textContent='Password salah.'; return; }
+    lock.innerHTML=''; document.getElementById('list').style.display='';
+    render(); window.multiGmail.open(active);
+  };
+  document.getElementById('unlock').onclick=go;
+  document.getElementById('pass').addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+  document.getElementById('pass').focus();
+}
+lockGate();
 </script></body></html>
