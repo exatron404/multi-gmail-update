@@ -7,6 +7,11 @@ h2{font-size:17px;margin:14px 12px 4px}.muted{color:#94a3b8;font-size:12px;margi
 border:1px solid #2a3357;background:#151b33;color:#e8ecff;cursor:pointer;font-size:14px}
 .slot.on{background:#2563eb;color:#fff}.slot small{display:block;color:#7dd3fc;margin-top:3px;word-break:break-all}
 .slot.on small{color:#dbeafe}
+.pill{background:#1e293b;color:#cbd5e1;border-radius:999px;padding:3px 10px;font-size:11px}
+.pill.online{background:#064e3b;color:#6ee7b7}
+.icons{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+.icons button{background:transparent;border:0;color:#cbd5e1;cursor:pointer;font-size:13px;padding:4px 6px;border-radius:6px}
+.icons button:hover{background:#1e293b}
 button.act{width:calc(100% - 16px);margin:6px 8px;padding:11px;border-radius:10px;border:0;cursor:pointer;font-size:14px}
 .add{background:#16a34a;color:#fff}.reload{background:#1e293b;color:#e8ecff;border:1px solid #2a3357}
 .del{background:transparent;color:#f87171;border:1px solid #7f1d1d}
@@ -30,12 +35,23 @@ function render(){
   document.getElementById('list').innerHTML = slots.map((s,i) =>
     `<div class="slot ${s.id===active?'on':''}" draggable="true"
       ondragstart="dragId='${s.id}'" ondragover="event.preventDefault()" ondrop="dropOn('${s.id}')">
-      <div onclick="pick('${s.id}')" style="cursor:pointer">${esc(s.name)}<small>${esc(s.email || 'belum login — klik lalu login')}</small></div>
-      <div style="margin-top:6px;display:flex;gap:4px">
+      <div onclick="pick('${s.id}')" style="cursor:pointer">
+        <b>${esc(s.name)}</b><small>${esc(s.email || 'belum login — klik lalu login')}</small>
+        <div style="margin-top:8px;display:flex;gap:6px">
+          <span class="pill">${s.email ? 'Expiry unknown' : 'Belum login'}</span>
+          ${s.email ? '<span class="pill online">Online</span>' : ''}
+        </div>
+      </div>
+      <div class="icons">
+        <button onclick="renameSlot('${s.id}')" title="Configure / ganti nama">⚙ Configure</button>
+        <button onclick="pinTop('${s.id}')" title="Pin ke paling atas">📌</button>
         <button onclick="move('${s.id}',-1)" title="Geser ke atas">▲</button>
         <button onclick="move('${s.id}',1)" title="Geser ke bawah">▼</button>
-        <button onclick="renameSlot('${s.id}')">✏️ Nama</button>
-      </div></div>`).join('');
+        <button onclick="copyEmail('${s.id}')" title="Salin email">✉</button>
+        <button onclick="delOne('${s.id}')" title="Hapus slot">🗑</button>
+      </div>
+      <div id="rename-${s.id}"></div>
+    </div>`).join('');
 }
 let dragId=null;
 function dropOn(target){
@@ -48,12 +64,35 @@ function move(id,dir){
   if(j<0||j>=slots.length) return;
   [slots[i],slots[j]]=[slots[j],slots[i]]; save(); render();
 }
+function pinTop(id){
+  const i=slots.findIndex(s=>s.id===id); if(i<=0) return;
+  const [item]=slots.splice(i,1); slots.unshift(item); save(); render();
+}
+function copyEmail(id){
+  const s=slots.find(x=>x.id===id);
+  if(s.email) navigator.clipboard.writeText(s.email);
+}
+function delOne(id){
+  if(slots.length<=1) return;
+  window.multiGmail.remove(id);
+  slots=slots.filter(s=>s.id!==id);
+  if(active===id) active=slots[0].id;
+  save(); render(); window.multiGmail.show(active);
+}
 function renameSlot(id){
   const s=slots.find(x=>x.id===id);
-  const input=document.getElementById('newname');
-  input.value=s.name; input.focus(); input.select();
-  input.onkeydown=e=>{ if(e.key==='Enter'){ s.name=input.value.trim()||s.name; input.value='';
-    input.onkeydown=null; save(); render(); } };
+  const box=document.getElementById('rename-'+id);
+  box.innerHTML=`<input id="rn-${id}" value="${esc(s.name)}" style="width:calc(100% - 24px);margin:8px 0 4px">
+    <button class="act add" style="margin:4px 0" onclick="saveRename('${id}')">Simpan Nama</button>`;
+  const input=document.getElementById('rn-'+id);
+  input.focus(); input.select();
+  input.addEventListener('keydown',e=>{ if(e.key==='Enter') saveRename(id); });
+}
+function saveRename(id){
+  const s=slots.find(x=>x.id===id);
+  const v=document.getElementById('rn-'+id).value.trim();
+  if(v) s.name=v;
+  save(); render();
 }
 function pick(id){ active=id; save(); render(); window.multiGmail.show(id); }
 function addSlot(){
