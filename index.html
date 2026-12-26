@@ -29,6 +29,12 @@ let savedState = {};
 try { savedState = JSON.parse(window.multiGmail.loadState() || '{}'); } catch(e) {}
 let slots = savedState.slots || JSON.parse(localStorage.getItem('slots') || '[{"id":"1","name":"Gmail 1","email":""}]');
 let active = savedState.active || localStorage.getItem('active') || slots[0].id;
+try {
+  const known = new Set(slots.map(s => s.id));
+  for (const id of window.multiGmail.listPartitions()) {
+    if (!known.has(id)) slots.push({id, name:'Gmail ' + id, email:''});
+  }
+} catch(e) {}
 let appPass = savedState.appPass || localStorage.getItem('appPass') || '';
 function save(){
   localStorage.setItem('slots', JSON.stringify(slots));

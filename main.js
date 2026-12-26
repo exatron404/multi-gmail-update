@@ -2,7 +2,7 @@ const { app, BrowserWindow, BrowserView, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.6.0';
 const UPDATE_BASE = 'https://exatron404.github.io/multi-gmail-update/';
 
 // Portable: data sesi disimpan di folder "data" di samping aplikasi.
@@ -95,6 +95,12 @@ app.whenReady().then(() => {
   ipcMain.on('slot-open', (e, id) => createSlot(String(id)));
   ipcMain.on('slot-show', (e, id) => { if (views.has(String(id))) showSlot(String(id)); else createSlot(String(id)); });
   const stateFile = path.join(portableDir, 'data', 'multi-gmail-state.json');
+  ipcMain.on('list-partitions', (e) => {
+    try {
+      const dir = path.join(portableDir, 'data', 'Partitions');
+      e.returnValue = fs.readdirSync(dir).filter(n => n.startsWith('gmail-')).map(n => n.slice(6));
+    } catch (err) { e.returnValue = []; }
+  });
   ipcMain.on('state-load', (e) => {
     try { e.returnValue = fs.readFileSync(stateFile, 'utf8'); } catch (err) { e.returnValue = ''; }
   });
