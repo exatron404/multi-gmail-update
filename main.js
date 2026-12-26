@@ -2,7 +2,7 @@ const { app, BrowserWindow, BrowserView, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.5.0';
 const UPDATE_BASE = 'https://raw.githubusercontent.com/exatron404/multi-gmail-update/main/';
 
 // Portable: data sesi disimpan di folder "data" di samping aplikasi.
@@ -12,7 +12,7 @@ try { app.setPath('userData', path.join(portableDir, 'data')); } catch (e) {}
 let win;
 const views = new Map(); // slotId -> BrowserView
 let activeSlot = null;
-const SIDEBAR = 250;
+const SIDEBAR = 205;
 
 function layout() {
   if (!win) return;
