@@ -2,7 +2,7 @@ const { app, BrowserWindow, BrowserView, ipcMain, shell, session } = require('el
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
-const APP_VERSION = '1.7.2';
+const APP_VERSION = '1.8.0';
 const UPDATE_BASE = 'https://exatron404.github.io/multi-gmail-update/';
 
 // Portable: data sesi disimpan di folder "data" di samping aplikasi.
@@ -122,6 +122,23 @@ app.whenReady().then(() => {
   });
   ipcMain.on('state-save', (e, json) => {
     try { fs.mkdirSync(path.dirname(stateFile), { recursive: true }); fs.writeFileSync(stateFile, json); } catch (err) {}
+  });
+  ipcMain.on('open-chrome', (e, id) => {
+    const { spawn } = require('child_process');
+    const candidates = [
+      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+      process.env.LOCALAPPDATA + '\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+      'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+    ];
+    const exe = candidates.find(c => { try { return fs.existsSync(c); } catch(err) { return false; } });
+    const send=(s)=>{ if(win) win.webContents.send('update-status', s); };
+    if (!exe) { send('Chrome/Edge tidak ditemukan di PC ini.'); return; }
+    const profile = path.join(portableDir, 'data', 'chrome-profiles', String(id));
+    fs.mkdirSync(profile, { recursive: true });
+    spawn(exe, ['--user-data-dir=' + profile, '--app=https://mail.google.com/', '--no-first-run'], { detached: true, stdio: 'ignore' }).unref();
+    send('Slot dibuka di Chrome asli. Login di jendela itu, sesinya tersimpan per slot.');
   });
   ipcMain.on('backup-data', () => {
     const send=(s)=>{ if(win) win.webContents.send('update-status', s); };
