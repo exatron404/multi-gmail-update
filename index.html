@@ -17,14 +17,12 @@ button.act{width:calc(100% - 12px);margin:4px 6px;padding:8px;border-radius:10px
 .del{background:transparent;color:#f87171;border:1px solid #7f1d1d}
 input{width:calc(100% - 28px);margin:6px 6px 0;padding:8px;border-radius:10px;border:1px solid #2a3357;
 background:#0f1530;color:#e8ecff;font-size:12px}
+.rowtop{display:flex;gap:4px;margin:4px 6px}.rowtop button{flex:1;margin:0}
 </style></head><body>
 <h2>📬 Multi Gmail</h2><p class="muted">Mr Exatron · tiap slot login Gmail sendiri, sesi tersimpan di folder data.</p>
-<div id="lock"></div><div id="list"></div>
+<div class="rowtop"><button class="act reload" onclick="window.multiGmail.reload()">↻ Muat Ulang</button><button class="act reload" onclick="window.multiGmail.checkUpdate()">⬆ Cek Update</button></div><p class="muted" id="upd"></p><div id="lock"></div><div id="list"></div>
 <div id="controls"><input id="newname" placeholder="Nama slot, contoh: Gmail Toko">
 <button class="act add" onclick="addSlot()">＋ Tambah Akun</button>
-<button class="act reload" onclick="window.multiGmail.reload()">↻ Muat Ulang Inbox</button>
-<button class="act reload" onclick="window.multiGmail.checkUpdate()">⬆ Cek Update</button>
-<p class="muted" id="upd"></p>
 <button class="act del" onclick="delSlot()">Hapus Slot Aktif</button></div>
 <script>
 let savedState = {};
