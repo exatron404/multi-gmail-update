@@ -2,8 +2,8 @@ const { app, BrowserWindow, BrowserView, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
-const APP_VERSION = '1.5.1';
-const UPDATE_BASE = 'https://raw.githubusercontent.com/exatron404/multi-gmail-update/main/';
+const APP_VERSION = '1.5.2';
+const UPDATE_BASE = 'https://exatron404.github.io/multi-gmail-update/';
 
 // Portable: data sesi disimpan di folder "data" di samping aplikasi.
 const portableDir = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'));
