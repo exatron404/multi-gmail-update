@@ -1,0 +1,101 @@
+const { app, BrowserWindow, BrowserView, ipcMain, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const https = require('https');
+const APP_VERSION = '1.1.0';
+const UPDATE_BASE = 'https://raw.githubusercontent.com/exatron404/multi-gmail-update/main/';
+
+// Portable: data sesi disimpan di folder "data" di samping aplikasi.
+const portableDir = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'));
+try { app.setPath('userData', path.join(portableDir, 'data')); } catch (e) {}
+
+let win;
+const views = new Map(); // slotId -> BrowserView
+let activeSlot = null;
+const SIDEBAR = 250;
+
+function layout() {
+  if (!win) return;
+  const [w, h] = win.getContentSize();
+  for (const [id, view] of views) {
+    view.setBounds({ x: SIDEBAR, y: 0, width: Math.max(200, w - SIDEBAR), height: h });
+    view.setAutoResize({ width: true, height: true });
+  }
+}
+function showSlot(id) {
+  activeSlot = id;
+  for (const [vid, view] of views) {
+    if (vid === id) { win.setBrowserView(view); }
+  }
+  layout();
+}
+function createSlot(id, url) {
+  if (views.has(id)) { showSlot(id); return; }
+  const view = new BrowserView({
+    webPreferences: {
+      partition: 'persist:gmail-' + id,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  views.set(id, view);
+  view.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  view.webContents.loadURL(url || 'https://mail.google.com/');
+  const detect = async () => {
+    try {
+      const email = await view.webContents.executeJavaScript(`(() => {
+        const els = document.querySelectorAll('[aria-label*="@"], [title*="@"], a[href*="SignOutOptions"], img[alt*="@"]');
+        for (const el of els) {
+          const t = (el.getAttribute('aria-label')||'') + ' ' + (el.getAttribute('title')||'') + ' ' + (el.getAttribute('alt')||'');
+          const m = t.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+          if (m) return m[0].toLowerCase();
+        }
+        const m2 = document.title.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+        return m2 ? m2[0].toLowerCase() : '';
+      })()`);
+      if (email && win) win.webContents.send('slot-email', id, email);
+    } catch (e) {}
+  };
+  view.webContents.on('did-finish-load', () => setTimeout(detect, 2500));
+  setInterval(detect, 8000);
+  showSlot(id);
+}
+
+
+function fetchText(url){return new Promise((res,rej)=>{https.get(url,{headers:{'User-Agent':'MultiGmail'}},r=>{if(r.statusCode>=300&&r.statusCode<400&&r.headers.location)return res(fetchText(r.headers.location));let d='';r.on('data',c=>d+=c);r.on('end',()=>r.statusCode===200?res(d):rej(new Error('HTTP '+r.statusCode)));}).on('error',rej);});}
+async function checkUpdate(){
+  const send=(s)=>{ if(win) win.webContents.send('update-status', s); };
+  try{
+    send('Memeriksa update...');
+    const info=JSON.parse(await fetchText(UPDATE_BASE+'version.json?t='+Date.now()));
+    if(info.version===APP_VERSION){ send('Sudah versi terbaru ('+APP_VERSION+')'); return; }
+    send('Update '+info.version+' ditemukan, mengunduh...');
+    const files=['main.js','preload.js','index.html','package.json'];
+    const contents={};
+    for(const f of files) contents[f]=await fetchText(UPDATE_BASE+f+'?t='+Date.now());
+    const dir=path.join(path.dirname(app.getPath('exe')),'resources','app');
+    for(const f of files) fs.writeFileSync(path.join(dir,f), contents[f]);
+    send('Update terpasang, aplikasi restart...');
+    setTimeout(()=>{ app.relaunch(); app.exit(0); }, 1200);
+  }catch(e){ send('Update gagal: '+e.message); }
+}
+
+app.whenReady().then(() => {
+  win = new BrowserWindow({
+    width: 1280, height: 820, autoHideMenuBar: true,
+    title: 'Multi Gmail Mr Exatron',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
+  });
+  win.loadFile('index.html');
+  win.on('resize', layout);
+  ipcMain.on('slot-open', (e, id) => createSlot(String(id)));
+  ipcMain.on('slot-show', (e, id) => { if (views.has(String(id))) showSlot(String(id)); else createSlot(String(id)); });
+  ipcMain.on('check-update', () => checkUpdate());
+  ipcMain.on('slot-reload', () => { const v = views.get(activeSlot); if (v) v.webContents.reload(); });
+  ipcMain.on('slot-remove', (e, id) => {
+    id = String(id);
+    const v = views.get(id);
+    if (v) { if (activeSlot === id) win.setBrowserView(null); v.webContents.destroy(); views.delete(id); }
+  });
+});
+app.on('window-all-closed', () => app.quit());

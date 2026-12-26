@@ -1,0 +1,52 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<title>Multi Gmail Mr Exatron</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b1020;color:#e8ecff;margin:0;width:250px;height:100vh;overflow:auto}
+h2{font-size:17px;margin:14px 12px 4px}.muted{color:#94a3b8;font-size:12px;margin:0 12px 12px}
+.slot{display:block;width:calc(100% - 16px);margin:6px 8px;padding:12px;text-align:left;border-radius:10px;
+border:1px solid #2a3357;background:#151b33;color:#e8ecff;cursor:pointer;font-size:14px}
+.slot.on{background:#2563eb;color:#fff}.slot small{display:block;color:#7dd3fc;margin-top:3px;word-break:break-all}
+.slot.on small{color:#dbeafe}
+button.act{width:calc(100% - 16px);margin:6px 8px;padding:11px;border-radius:10px;border:0;cursor:pointer;font-size:14px}
+.add{background:#16a34a;color:#fff}.reload{background:#1e293b;color:#e8ecff;border:1px solid #2a3357}
+.del{background:transparent;color:#f87171;border:1px solid #7f1d1d}
+input{width:calc(100% - 40px);margin:10px 8px 0;padding:11px;border-radius:10px;border:1px solid #2a3357;
+background:#0f1530;color:#e8ecff;font-size:14px}
+</style></head><body>
+<h2>📬 Multi Gmail</h2><p class="muted">Mr Exatron · tiap slot login Gmail sendiri, sesi tersimpan di folder data.</p>
+<div id="list"></div>
+<input id="newname" placeholder="Nama slot, contoh: Gmail Toko">
+<button class="act add" onclick="addSlot()">＋ Tambah Akun</button>
+<button class="act reload" onclick="window.multiGmail.reload()">↻ Muat Ulang Inbox</button>
+<button class="act reload" onclick="window.multiGmail.checkUpdate()">⬆ Cek Update</button>
+<p class="muted" id="upd"></p>
+<button class="act del" onclick="delSlot()">Hapus Slot Aktif</button>
+<script>
+let slots = JSON.parse(localStorage.getItem('slots') || '[{"id":"1","name":"Gmail 1","email":""}]');
+let active = localStorage.getItem('active') || slots[0].id;
+function save(){ localStorage.setItem('slots', JSON.stringify(slots)); localStorage.setItem('active', active); }
+function esc(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function render(){
+  document.getElementById('list').innerHTML = slots.map(s =>
+    `<button class="slot ${s.id===active?'on':''}" onclick="pick('${s.id}')">${esc(s.name)}<small>${esc(s.email || 'belum login — klik lalu login')}</small></button>`).join('');
+}
+function pick(id){ active=id; save(); render(); window.multiGmail.show(id); }
+function addSlot(){
+  const input = document.getElementById('newname');
+  const name = input.value.trim() || ('Gmail ' + (slots.length + 1));
+  const id = Date.now().toString(36);
+  slots.push({id, name, email:''}); input.value=''; save(); pick(id);
+}
+document.getElementById('newname').addEventListener('keydown', e => { if(e.key==='Enter') addSlot(); });
+function delSlot(){
+  if(slots.length<=1){ return; }
+  window.multiGmail.remove(active);
+  slots = slots.filter(s=>s.id!==active); active = slots[0].id; save(); render(); window.multiGmail.show(active);
+}
+window.multiGmail.onEmail((id, email) => {
+  const s = slots.find(x => x.id === id);
+  if (s && s.email !== email) { s.email = email; save(); render(); }
+});
+window.multiGmail.onUpdate(s => { document.getElementById('upd').textContent = s; });
+render(); window.multiGmail.open(active);
+</script></body></html>
