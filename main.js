@@ -2,7 +2,7 @@ const { app, BrowserWindow, BrowserView, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 const UPDATE_BASE = 'https://exatron404.github.io/multi-gmail-update/';
 
 // Portable: data sesi disimpan di folder "data" di samping aplikasi.
@@ -39,7 +39,10 @@ function createSlot(id, url) {
     }
   });
   views.set(id, view);
-  view.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  view.webContents.setWindowOpenHandler(({ url }) => {
+    if (/google\.com|gmail\.com|youtube\.com/.test(url)) { view.webContents.loadURL(url); return { action: 'deny' }; }
+    shell.openExternal(url); return { action: 'deny' };
+  });
   view.webContents.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
   view.webContents.loadURL(url || 'https://mail.google.com/');
   const detect = async () => {
