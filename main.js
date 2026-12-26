@@ -2,7 +2,7 @@ const { app, BrowserWindow, BrowserView, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const UPDATE_BASE = 'https://raw.githubusercontent.com/exatron404/multi-gmail-update/main/';
 
 // Portable: data sesi disimpan di folder "data" di samping aplikasi.
@@ -67,12 +67,15 @@ async function checkUpdate(){
   const send=(s)=>{ if(win) win.webContents.send('update-status', s); };
   try{
     send('Memeriksa update...');
-    const info=JSON.parse(await fetchText(UPDATE_BASE+'version.json?t='+Date.now()));
+    let info=null, lastErr=null;
+    for(let i=0;i<3&&!info;i++){ try{ info=JSON.parse(await fetchText(UPDATE_BASE+'version.json?t='+Date.now())); }catch(e){ lastErr=e; await new Promise(r=>setTimeout(r,1500)); } }
+    if(!info) throw lastErr||new Error('tidak bisa menghubungi server update');
     if(info.version===APP_VERSION){ send('Sudah versi terbaru ('+APP_VERSION+')'); return; }
     send('Update '+info.version+' ditemukan, mengunduh...');
     const files=['main.js','preload.js','index.html','package.json'];
     const contents={};
-    for(const f of files) contents[f]=await fetchText(UPDATE_BASE+f+'?t='+Date.now());
+    for(const f of files){ let ok=false;
+      for(let i=0;i<3&&!ok;i++){ try{ contents[f]=await fetchText(UPDATE_BASE+f+'?t='+Date.now()); ok=true; }catch(e){ if(i===2) throw e; await new Promise(r=>setTimeout(r,1500)); } } }
     const dir=path.join(path.dirname(app.getPath('exe')),'resources','app');
     for(const f of files) fs.writeFileSync(path.join(dir,f), contents[f]);
     send('Update terpasang, aplikasi restart...');
