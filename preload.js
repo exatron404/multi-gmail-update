@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('multiGmail', {
   listPartitions: () => ipcRenderer.sendSync('list-partitions'),
   loadState: () => ipcRenderer.sendSync('state-load'),
   saveState: json => ipcRenderer.send('state-save', json),
+  backup: () => ipcRenderer.send('backup-data'),
   checkUpdate: () => ipcRenderer.send('check-update'),
   onUpdate: cb => ipcRenderer.on('update-status', (e, s) => cb(s)),
   onEmail: cb => ipcRenderer.on('slot-email', (e, id, email) => cb(id, email))

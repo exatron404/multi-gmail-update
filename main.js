@@ -2,7 +2,7 @@ const { app, BrowserWindow, BrowserView, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
-const APP_VERSION = '1.6.1';
+const APP_VERSION = '1.7.0';
 const UPDATE_BASE = 'https://exatron404.github.io/multi-gmail-update/';
 
 // Portable: data sesi disimpan di folder "data" di samping aplikasi.
@@ -109,6 +109,15 @@ app.whenReady().then(() => {
   });
   ipcMain.on('state-save', (e, json) => {
     try { fs.mkdirSync(path.dirname(stateFile), { recursive: true }); fs.writeFileSync(stateFile, json); } catch (err) {}
+  });
+  ipcMain.on('backup-data', () => {
+    const send=(s)=>{ if(win) win.webContents.send('update-status', s); };
+    try {
+      const stamp = new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+      const dest = path.join(portableDir, 'backup-data-' + stamp);
+      fs.cpSync(path.join(portableDir,'data'), dest, { recursive: true });
+      send('Backup tersimpan: backup-data-' + stamp);
+    } catch(e) { send('Backup gagal: ' + e.message); }
   });
   ipcMain.on('check-update', () => checkUpdate());
   ipcMain.on('slot-reload', () => { const v = views.get(activeSlot); if (v) v.webContents.reload(); });

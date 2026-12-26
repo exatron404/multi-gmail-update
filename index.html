@@ -23,6 +23,7 @@ background:#0f1530;color:#e8ecff;font-size:12px}
 <div class="rowtop"><button class="act reload" onclick="window.multiGmail.reload()">↻ Muat Ulang</button><button class="act reload" onclick="window.multiGmail.checkUpdate()">⬆ Cek Update</button></div><p class="muted" id="upd"></p><div id="lock"></div><div id="list"></div>
 <div id="controls"><input id="newname" placeholder="Nama slot, contoh: Gmail Toko">
 <button class="act add" onclick="addSlot()">＋ Tambah Akun</button>
+<button class="act reload" onclick="window.multiGmail.backup()">💾 Backup Data Login</button>
 <button class="act del" onclick="delSlot()">Hapus Slot Aktif</button></div>
 <script>
 let savedState = {};
