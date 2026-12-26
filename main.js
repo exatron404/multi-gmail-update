@@ -1,8 +1,8 @@
-const { app, BrowserWindow, BrowserView, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, BrowserView, ipcMain, shell, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.7.1';
 const UPDATE_BASE = 'https://exatron404.github.io/multi-gmail-update/';
 
 // Portable: data sesi disimpan di folder "data" di samping aplikasi.
@@ -43,7 +43,20 @@ function createSlot(id, url) {
     if (/google\.com|gmail\.com|youtube\.com/.test(url)) { view.webContents.loadURL(url); return { action: 'deny' }; }
     shell.openExternal(url); return { action: 'deny' };
   });
-  view.webContents.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
+  const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  view.webContents.setUserAgent(UA);
+  const ses = session.fromPartition('persist:gmail-' + id);
+  ses.setUserAgent(UA);
+  if (!ses.__uaFixed) {
+    ses.__uaFixed = true;
+    ses.webRequest.onBeforeSendHeaders((details, cb) => {
+      details.requestHeaders['User-Agent'] = UA;
+      details.requestHeaders['sec-ch-ua'] = '"Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"';
+      details.requestHeaders['sec-ch-ua-mobile'] = '?0';
+      details.requestHeaders['sec-ch-ua-platform'] = '"Windows"';
+      cb({ requestHeaders: details.requestHeaders });
+    });
+  }
   view.webContents.loadURL(url || 'https://mail.google.com/');
   const detect = async () => {
     try {
